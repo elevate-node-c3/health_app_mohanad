@@ -8,7 +8,12 @@ export class PushController {
   constructor(private readonly pushService: PushService) {}
 
   @EventPattern(notificationEnum.push_cron)
-  async upcomingAppointments(usersIds: string[]) {
-    return await this.pushService.push(usersIds)
+  async upcomingAppointments(
+    usersFCMs: {
+      appointmentId: string;
+      userFCM: string;
+    }[],
+  ) {
+    return await this.pushService.IncomingAppointment(usersFCMs);
   }
 }
