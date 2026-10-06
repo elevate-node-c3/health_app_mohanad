@@ -1,5 +1,4 @@
 import { ConfigService } from '@nestjs/config';
-import { RedisModule } from 'nestjs-redis';
 import { createClient } from 'redis';
 
 export const redisFactory = () => ({
@@ -13,6 +12,7 @@ export const redisFactory = () => ({
     });
     return client;
   },
+  global : true,
 
   inject: [ConfigService],
 });

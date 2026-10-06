@@ -6,7 +6,10 @@ export interface IClinic {
   name: string;
   government: string;
   city: string;
-  location: string;
+  location: {
+    type: 'Point';
+    coordinates: [number, number];
+  };
   schedule: string[];
   consultation_fee: string;
   active: boolean;

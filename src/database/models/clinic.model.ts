@@ -20,8 +20,15 @@ export class Clinic implements IClinic {
   government: string;
   @Column({ type: 'varchar' })
   city: string;
-  @Column({ type: 'varchar' })
-  location: string;
+  @Column({
+    type: 'geography',
+    spatialFeatureType: 'Point',
+    srid: 4326,
+  })
+  location: {
+    type: 'Point';
+    coordinates: [number, number];
+  };
 
   @Column({ type: 'varchar' })
   consultation_fee: string;

@@ -1,1 +1,3 @@
-export class CreateAssistantDto {}
+export class CreateAssistantDto {
+  message: string;
+}

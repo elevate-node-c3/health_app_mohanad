@@ -3,10 +3,8 @@ import { CatalogueController } from './catalogue.controller.js';
 import { CatalogueService } from './catalogue.service.js';
 import { DoctorRepo } from '../../common/repository/doctor.repo.js';
 import redisService from '../../common/services/redis/redis.service.js';
-import { redisFactory } from '../../common/factories/redis.factory.js';
 import { RatingRepo } from '../../common/repository/rating.repo.js';
 import { ArticleRepo } from '../../common/repository/articles.repo.js';
-import { NotificationModule } from '../../common/modules/notification.module.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Doctor } from '../../database/models/doctor.model.js';
 import { Articles } from '../../database/models/articles.model.js';
@@ -28,10 +26,17 @@ import { consultants } from '../../database/models/consultants.model.js';
 import { consultantsRepo } from '../../common/repository/consultants.repo.js';
 import { ClinicRepo } from '../../common/repository/clinic.repo.js';
 import { Clinic } from '../../database/models/clinic.model.js';
+import { Question } from '../../database/models/question.model.js';
+import { QuestionRepo } from '../../common/repository/question.repo.js';
+import { notificationFactory } from '../../common/factories/notification.factory.js';
+import { Notifications } from '../../database/models/notifications.model.js';
+import { NotificationRepo } from '../../common/repository/notification.repo.js';
+import { revokeToken } from '../../database/models/revokeToken.model.js';
+import { RevokeTokenRepo } from '../../common/repository/revokeToken.repo.js';
+import { RedisModule } from '../../common/services/redis/redis.module.js';
 
 @Module({
   imports: [
-    NotificationModule,
     TypeOrmModule.forFeature([
       Doctor,
       Articles,
@@ -43,19 +48,22 @@ import { Clinic } from '../../database/models/clinic.model.js';
       Users,
       consultants,
       Clinic,
+      Question,
+      Notifications,
+      revokeToken,
+      Rating,
     ]),
+    notificationFactory(),
+    RedisModule,
   ],
   controllers: [CatalogueController],
   providers: [
     CatalogueService,
     DoctorRepo,
     UsersRepo,
-    redisService,
     tokenService,
     JwtService,
     ArticleRepo,
-    redisService,
-    redisFactory(),
     RatingRepo,
     ConfigService,
     FavoritesRepo,
@@ -64,6 +72,10 @@ import { Clinic } from '../../database/models/clinic.model.js';
     SpecialtyRepo,
     consultantsRepo,
     ClinicRepo,
+    NotificationRepo,
+    RevokeTokenRepo,
+    QuestionRepo,
+    RatingRepo,
   ],
 })
 export class CatalogueModule {}

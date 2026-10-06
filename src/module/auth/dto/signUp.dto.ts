@@ -6,6 +6,7 @@ import {
   IsEmail,
   IsEnum,
   IsNotEmpty,
+  IsOptional,
   IsString,
   Matches,
   Validate,
@@ -34,5 +35,7 @@ export class signUpDto {
   @ValidateIf((val) => Boolean(val))
   phone: string;
 
-  fcm: string;
+  @IsOptional()
+  @IsString()
+  fcm?: string;
 }

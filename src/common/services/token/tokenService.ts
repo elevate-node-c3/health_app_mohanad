@@ -27,7 +27,7 @@ export class tokenService {
   }
 
   verifyToken(token: string, secret: string): tokenDecode {
-    return this._jwt.verify(token, { secret });
+    return { ...this._jwt.verify(token, { secret }), token };
   }
 
   getAccessAndRefreshSecrets(role: userRole, _config: ConfigService) {

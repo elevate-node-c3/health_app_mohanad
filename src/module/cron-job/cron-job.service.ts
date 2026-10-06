@@ -39,15 +39,31 @@ export class CronJobService {
       },
     });
 
-    const requiredDate = appointments.map(async (appointment) => {
-      return {
-        appointmentId: appointment.id,
-        userFCM: await this._userRepo.findOne(
-          { id: appointment.UserId },
-          { fcm: true },
-        ),
-      };
-    });
+    const requiredDate = (
+      await Promise.all(
+        appointments.map(async (appointment) => {
+          const user = await this._userRepo.findOne(
+            { id: appointment.UserId },
+            { fcm: true },
+          );
+          if (!user?.fcm) return null;
+
+          return {
+            appointmentId: appointment.id!,
+            userFCM: user.fcm,
+            userId: appointment.UserId,
+          };
+        }),
+      )
+    ).filter(
+      (
+        recipient,
+      ): recipient is {
+        appointmentId: string;
+        userFCM: string;
+        userId: string;
+      } => recipient !== null,
+    );
 
     this._notification.emit(notificationEnum.push_cron, requiredDate);
   }

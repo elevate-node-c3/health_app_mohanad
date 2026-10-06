@@ -10,6 +10,7 @@ export class emailConsumer {
 
   @EventPattern(notificationEnum.email)
   async consume(@Payload() data: emailPayload) {
+    console.log('email has been sent');
     return await this._emailConsumerService.send(data);
   }
 }

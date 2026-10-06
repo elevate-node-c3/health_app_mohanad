@@ -7,8 +7,6 @@ export class emailConsumerService {
   constructor(private readonly _emailService: emailService) {}
 
   async send(data: emailPayload) {
-    console.log(data);
     await this._emailService.sendEmail(data);
-    console.log('email sent');
   }
 }

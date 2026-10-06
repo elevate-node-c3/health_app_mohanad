@@ -8,8 +8,8 @@ export interface ICardPayment {
   providerPaymentMethodId: string;
   brand: string;
   last4: string;
-  expMonth: number;
-  expYear: number;
+  expMonth: string;
+  expYear: string;
   cardholderName?: string;
   createdAt: Date;
   updatedAt: Date;

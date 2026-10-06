@@ -14,11 +14,13 @@ export class SpecialtyRepo extends baseRepo<Specialty> {
   }
 
   async searchTerms(searchTerm: string) {
+    const normalizedTerm = `%${searchTerm.trim()}%`;
+
     return await this.repository
       .createQueryBuilder('specialty')
-      .addSelect('similarity(specialty.name, :term)', 'score')
-      .where('specialty.name % :term', { term: searchTerm })
-      .orderBy('score', 'DESC')
+      .where('LOWER(specialty.specialty_name) LIKE LOWER(:term)', {
+        term: normalizedTerm,
+      })
       .limit(10)
       .getRawAndEntities();
   }

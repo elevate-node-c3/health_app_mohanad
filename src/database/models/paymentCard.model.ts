@@ -18,10 +18,10 @@ export class PaymentCard implements ICardPayment {
   cardholderName?: string | undefined;
   @Column('date')
   createdAt: Date;
-  @Column('number')
-  expMonth: number;
-  @Column('number')
-  expYear: number;
+  @Column('varchar')
+  expMonth: string;
+  @Column('varchar')
+  expYear: string;
   @Column('varchar')
   last4: string;
   @Column('varchar')

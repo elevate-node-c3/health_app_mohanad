@@ -13,7 +13,7 @@ import { cancelBookingDTO } from './dto/cancelBooking.dto.js';
 import { checkAppointmentDate } from './utils/checAppointmentDate.js';
 import { calculateRefundedAmount } from './utils/calculateRefundedAmount.js';
 import { appointmentStatusEnum } from '../../common/enum/appointmentStatus.enum.js';
-import { TransactionRepo } from '../../common/repository/transaction.repo.js';
+import { PendingTransactionRepo } from '../../common/repository/pendingTransaction.repo.js';
 import { AppointmentRepo } from '../../common/repository/appointment.repo.js';
 
 @Injectable()
@@ -21,9 +21,8 @@ export class PaymentService {
   constructor(
     private readonly _paymentCardRepo: PaymentCardRepo,
     private readonly _paymentService: payment,
-    private readonly _transactionRepo: TransactionRepo,
+    private readonly _pendingTransactionRepo: PendingTransactionRepo,
     private readonly _appointmentRepo: AppointmentRepo,
-
     private readonly _userRepo: UsersRepo,
   ) {}
 
@@ -57,8 +56,8 @@ export class PaymentService {
       ...result,
       userId: user.id,
       cardholderName,
-      expMonth: exp_month,
-      expYear: exp_year,
+      expMonth: String(exp_month),
+      expYear: String(exp_year),
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -111,13 +110,15 @@ export class PaymentService {
       id: appointmentId,
     });
     if (!appointment) throw new NotFoundException();
-    const transaction = await this._transactionRepo.findOne({
+    const transaction = await this._pendingTransactionRepo.findOne({
       userId: user.id,
-      doctorId: doctorId,
+      doctorId,
       appointmentID: appointmentId,
     });
 
     if (!transaction) throw new NotFoundException();
+    if (!transaction.paymentIntentId)
+      throw new NotFoundException('payment intent not found');
     // check appointment rules
 
     let refunded;
@@ -129,14 +130,14 @@ export class PaymentService {
       // refund money - cancel fees
       refunded = await this._paymentService.createRefund({
         amount: refundedAmount,
-        payment_intentId: transaction.transactionId,
+        payment_intentId: transaction.paymentIntentId,
       });
       // cancel the appointment on the database
     } else {
       // refund all the money
       refunded = await this._paymentService.createRefund({
         amount: Number(transaction.amount),
-        payment_intentId: transaction.transactionId,
+        payment_intentId: transaction.paymentIntentId,
       });
       // cancel the appointment on the database
     }
@@ -144,7 +145,7 @@ export class PaymentService {
     if (refunded.status != 'succeeded') {
       throw new InternalServerErrorException();
     }
-    await this._transactionRepo.update(
+    await this._pendingTransactionRepo.update(
       {
         id: transaction.id,
       },

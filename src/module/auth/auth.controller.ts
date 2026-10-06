@@ -28,7 +28,7 @@ export class authController {
     return await this._authService.signUp(signUpDto);
   }
   @Get()
-  async signIn(@Body(new ValidationPipe()) data: signInDto) {
+  async signIn(@Body(/*new ValidationPipe()*/) data: signInDto) {
     return await this._authService.signIn(data);
   }
 
@@ -37,9 +37,7 @@ export class authController {
     return await this._authService.forgetPassword(email);
   }
   @Put('/reset-password')
-  async resetPassword(
-    @Body('email', new ValidationPipe()) data: resetPasswordDTO,
-  ) {
+  async resetPassword(@Body(new ValidationPipe()) data: resetPasswordDTO) {
     return await this._authService.resetPassword(data);
   }
   @Get('/resend-otp')

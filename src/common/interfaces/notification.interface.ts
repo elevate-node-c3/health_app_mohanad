@@ -4,4 +4,6 @@ export interface notifications {
   title: string;
   content: string;
   user : Users
+  timestamp : Date
+
 }

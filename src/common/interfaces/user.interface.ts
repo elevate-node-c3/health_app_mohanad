@@ -6,6 +6,7 @@ import { IRating } from './rating.interface.js';
 import { IRevokeToken } from './revokenToken.interface.js';
 import { ISearch } from './search.interface.js';
 import { transaction } from './transactions.interface.js';
+import { IPendingTransaction } from './pendingTransactions.interface.js';
 
 export interface IUser {
   id?: string;
@@ -19,12 +20,12 @@ export interface IUser {
   active?: boolean;
   timestamp?: Date;
   credentials?: Date;
-  fcm: string;
+  fcm?: string | null;
 
   paymentCard: ICardPayment[];
   favorites: IFavorites[];
   notifications: notifications[];
-  transactions: transaction[];
+  pendingTransactions: IPendingTransaction[];
   search: ISearch[];
   RevokeTokens: IRevokeToken[];
   ratings: IRating[];

@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { authenticationGuard } from '../../common/guards/authentication.js';
 import { CatalogueService } from './catalogue.service.js';
 import User from '../../common/decorators/user.decorator.js';
@@ -6,6 +6,7 @@ import { Users as userSchema } from '../../database/models/users.model.js';
 import { AuthorizationGuard } from '../../common/guards/authorization.js';
 import { accessRolesMetaDate } from '../../common/metadata/accessRoles.metadata.js';
 import { userRole } from '../../common/enum/user.Role.enum.js';
+import { ratingDTO } from './DTO/rating.dto.js';
 
 @Controller('catalogue')
 export class CatalogueController {
@@ -16,7 +17,6 @@ export class CatalogueController {
     return await this._catalogue.getHome(user);
   }
 
-
   @accessRolesMetaDate([userRole.user])
   @UseGuards(authenticationGuard, AuthorizationGuard)
   @Get('/favorites/:doctorId')
@@ -26,6 +26,17 @@ export class CatalogueController {
     @Query() flag: string,
   ) {
     return await this._catalogue.favoriteADoctor(user, doctorId, flag);
+  }
+
+  @accessRolesMetaDate([userRole.user])
+  @UseGuards(authenticationGuard, AuthorizationGuard)
+  @Get('/favorites/:doctorId')
+  async reviewDoctor(
+    @User() user: userSchema,
+    @Body() dto: ratingDTO,
+    @Param('doctorId') doctorId: string,
+  ) {
+    return await this._catalogue.reviewDoctor(dto, user, doctorId);
   }
 
   @Get('/articles')
@@ -44,5 +55,10 @@ export class CatalogueController {
     @User() user: userSchema,
   ) {
     return await this._catalogue.search(user, searchTerm, {} as any, {});
+  }
+
+  @Get('/location/:id')
+  async getLocation(@Param('id') id : string){
+    return await this._catalogue.getClinicLocation(id);
   }
 }

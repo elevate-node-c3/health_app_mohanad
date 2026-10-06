@@ -1,14 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { transporter } from './transporter.js';
 import { ConfigService } from '@nestjs/config';
 import { emailTemplate } from './email.templetes.js';
+import { createTransporter } from './transporter.js';
 
 export const sendEmail = async () => {};
 
 @Injectable()
 export class emailService {
-  private _transporter = transporter;
-  constructor(private readonly _config: ConfigService) {}
+  private readonly _transporter;
+
+  constructor(private readonly _config: ConfigService) {
+    this._transporter = createTransporter(this._config);
+  }
 
   async sendEmail({
     to,

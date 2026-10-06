@@ -16,13 +16,13 @@ export class Search implements ISearch {
   @Column('varchar')
   query: string;
 
-  @Column('date')
+  @Column({ type: 'timestamptz', default: () => 'CURRENT_TIMESTAMP' })
   timestamp: Date;
 
-  @Column({ type: 'uuid' })
-  userId: string;
+  @Column({ type: 'uuid', nullable: true })
+  userId?: string | null;
 
-  @ManyToOne('Users', (user: Users) => user.search)
+  @ManyToOne('Users', (user: Users) => user.search, { nullable: true })
   @JoinColumn({ name: 'userId' })
-  user: Users;
+  user?: Users;
 }

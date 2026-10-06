@@ -7,4 +7,6 @@ export enum notificationEnum {
   appointment = 'appointments',
   reschedule_cron = 'reschedule',
   push_cron = 'push',
+  favorite = "favorite",
+  rating = "rating"
 }

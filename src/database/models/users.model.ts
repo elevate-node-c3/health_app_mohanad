@@ -16,6 +16,7 @@ import { transaction } from '../../common/interfaces/transactions.interface.js';
 import { ISearch } from '../../common/interfaces/search.interface.js';
 import { IRevokeToken } from '../../common/interfaces/revokenToken.interface.js';
 import { IRating } from '../../common/interfaces/rating.interface.js';
+import { IPendingTransaction } from '../../common/interfaces/pendingTransactions.interface.js';
 import type { PaymentCard } from './paymentCard.model.js';
 import type { Favorites } from './favorites.model.js';
 import type { Notifications } from './notifications.model.js';
@@ -23,6 +24,8 @@ import type { Transactions } from './transactions.model.js';
 import type { revokeToken } from './revokeToken.model.js';
 import type { Rating } from './rating.model.js';
 import type { Search } from './search.model.js';
+import type { Chat } from './chat.model.js';
+import type { PendingTransaction } from './pendingTransactions.model.js';
 
 @Entity()
 export class Users implements IUser {
@@ -68,8 +71,8 @@ export class Users implements IUser {
   @Column({ type: 'date', nullable: true })
   credentials: Date;
 
-  @Column({ type: 'varchar', unique: true })
-  fcm: string;
+  @Column({ type: 'varchar', unique: true, nullable: true })
+  fcm: string | null;
 
   @OneToMany('PaymentCard', (payment: PaymentCard) => payment.user)
   paymentCard: ICardPayment[];
@@ -83,8 +86,12 @@ export class Users implements IUser {
   )
   notifications: notifications[];
 
-  @OneToMany('Transactions', (transaction: Transactions) => transaction.user)
-  transactions: transaction[];
+
+  @OneToMany(
+    'PendingTransaction',
+    (pendingTransaction: PendingTransaction) => pendingTransaction.user,
+  )
+  pendingTransactions: IPendingTransaction[];
 
   @OneToMany('Search', (search: Search) => search.user)
   search: ISearch[];
@@ -94,4 +101,7 @@ export class Users implements IUser {
 
   @OneToMany('Rating', (rating: Rating) => rating.user)
   ratings: IRating[];
+
+  @OneToMany('Chat', (chat: Chat) => chat.user)
+  chats: Chat[];
 }

@@ -15,11 +15,12 @@ export class DoctorRepo extends baseRepo<Doctor> {
   }
 
   async searchTerms(searchTerm: string) {
+    const normalizedTerm = `%${searchTerm.trim()}%`;
+
     return await this.doctorRepository
       .createQueryBuilder('doctor')
-      .addSelect('similarity(doctor.name, :term)', 'score')
-      .where('doctor.name % :term', { term: searchTerm })
-      .orderBy('score', 'DESC')
+      .where('LOWER(doctor.name) LIKE LOWER(:term)', { term: normalizedTerm })
+      .orderBy('doctor.avg_rating', 'DESC')
       .limit(10)
       .getRawAndEntities();
   }

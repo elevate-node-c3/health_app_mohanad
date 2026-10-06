@@ -3,6 +3,7 @@ import { Clinic } from '../../database/models/clinic.model.js';
 import { consultants } from '../../database/models/consultants.model.js';
 import { Doctor } from '../../database/models/doctor.model.js';
 import { Rating } from '../../database/models/rating.model.js';
+import { Specialty } from '../../database/models/specialty.model.js';
 import { clinicEnum } from '../enum/clinic.enum.js';
 import { doctorSpecialty } from '../enum/doctor.enum.js';
 import { userGenderEnum } from '../enum/user.Role.enum.js';
@@ -28,7 +29,10 @@ export type SeedClinic = {
   name: string;
   government: string;
   city: string;
-  location: string;
+  location: {
+    type: 'Point';
+    coordinates: [number, number];
+  };
   schedule: string[];
   consultation_fee: string;
   clinicType: clinicEnum;
@@ -172,17 +176,31 @@ const clinicNames = [
 ];
 
 const daySchedule = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const governmentCoordinates: Record<string, [number, number]> = {
+  Cairo: [31.2357, 30.0444],
+  Giza: [31.2089, 30.0131],
+  Alexandria: [29.9187, 31.2001],
+  Mansoura: [31.0409, 31.0364],
+  Assiut: [31.1837, 27.1783],
+  Luxor: [32.6396, 25.6872],
+  Qena: [32.7181, 26.1551],
+  'Port Said': [32.3019, 31.2653],
+};
 
 function buildSeedClinics(): SeedClinic[] {
   return clinicNames.map((clinicName, index) => {
     const government = governorates[index % governorates.length];
     const city = cityMap[government][index % cityMap[government].length];
+    const [longitude, latitude] = governmentCoordinates[government];
 
     return {
       name: clinicName,
       government,
       city,
-      location: `${city}, ${government}`,
+      location: {
+        type: 'Point',
+        coordinates: [longitude, latitude],
+      },
       schedule: daySchedule.slice(0, 4 + (index % 2)),
       consultation_fee: String(700 + index * 120),
       clinicType:
@@ -419,6 +437,7 @@ export async function seedDatabase(dataSource: DataSource): Promise<SeedPlan> {
     consultants,
   ) as Repository<consultants>;
   const ratingRepo = dataSource.getRepository(Rating) as Repository<Rating>;
+  const specialtyRepo = dataSource.getRepository(Specialty);
 
   const [doctorCount, clinicCount, consultantCount, ratingCount] =
     await Promise.all([
@@ -472,10 +491,19 @@ export async function seedDatabase(dataSource: DataSource): Promise<SeedPlan> {
     });
 
     if (!existingDoctor) {
+      let specialty = await specialtyRepo.findOne({
+        where: { specialty_name: doctor.specialty },
+      });
+      if (!specialty) {
+        specialty = await specialtyRepo.save(
+          specialtyRepo.create({ specialty_name: doctor.specialty }),
+        );
+      }
+
       await doctorRepo.save(
         doctorRepo.create({
           name: doctor.name,
-          specialty: doctor.specialty,
+          specialty,
           photo: doctor.photo,
           title: doctor.title,
           verified: doctor.verified,

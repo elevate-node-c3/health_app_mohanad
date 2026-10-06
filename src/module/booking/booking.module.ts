@@ -10,9 +10,22 @@ import { ClinicRepo } from '../../common/repository/clinic.repo.js';
 import { Clinic } from '../../database/models/clinic.model.js';
 import { ScheduleRepo } from '../../common/repository/schedule.repo.js';
 import { Schedule } from '../../database/models/schedule.model.js';
+import { Prescribtion } from '../../database/models/prescribtion.model.js';
+import { PrescribtionRepo } from '../../common/repository/prescribtion.repo.js';
+import { PendingTransaction } from '../../database/models/pendingTransactions.model.js';
+import { PendingTransactionRepo } from '../../common/repository/pendingTransaction.repo.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Doctor, consultants, Clinic, Schedule])],
+  imports: [
+    TypeOrmModule.forFeature([
+      Doctor,
+      consultants,
+      Clinic,
+      Schedule,
+      Prescribtion,
+      PendingTransaction,
+    ]),
+  ],
   controllers: [BookingController],
   providers: [
     BookingService,
@@ -20,6 +33,8 @@ import { Schedule } from '../../database/models/schedule.model.js';
     DoctorRepo,
     ClinicRepo,
     ScheduleRepo,
+    PrescribtionRepo,
+    PendingTransactionRepo,
   ],
 })
 export class BookingModule {}

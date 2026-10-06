@@ -14,9 +14,14 @@ import { AppointmentRepo } from '../../common/repository/appointment.repo.js';
 import { SpecialtyRepo } from '../../common/repository/specialty.repo.js';
 import { SearchRepo } from '../../common/repository/search.repo.js';
 import { searchFilterDTO } from './DTO/searchFilter.dto.js';
-import { And, In, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
+import { Like, MoreThanOrEqual } from 'typeorm';
 import { consultantsRepo } from '../../common/repository/consultants.repo.js';
 import { ClinicRepo } from '../../common/repository/clinic.repo.js';
+import { NotificationRepo } from '../../common/repository/notification.repo.js';
+import { QuestionRepo } from '../../common/repository/question.repo.js';
+import { sendAquestionDTO } from './DTO/sendAquestion.dto.js';
+import { IUser } from '../../common/interfaces/user.interface.js';
+import { ratingDTO } from './DTO/rating.dto.js';
 
 @Injectable()
 export class CatalogueService {
@@ -32,13 +37,17 @@ export class CatalogueService {
     private readonly _specialtyRepo: SpecialtyRepo,
     private readonly _consultantRepo: consultantsRepo,
     private readonly _clinicRepo: ClinicRepo,
+    private readonly _notificationRepo: NotificationRepo,
+    private readonly _questionRepo: QuestionRepo,
+    private readonly _ratingRepo: RatingRepo,
   ) {}
   async getHome(user: Users) {
+    const specialties = await this._specialtyRepo.find({ where: {} });
     let doctorCatalog: any = await this._redisService.getSet({
       filter: cacheEnum.catalogueSet,
       subject: '',
     });
-    if (!doctorCatalog) {
+    if (!doctorCatalog || !doctorCatalog.length) {
       doctorCatalog = await this._doctorRepo.find({
         take: 5,
         order: {
@@ -51,18 +60,11 @@ export class CatalogueService {
         doctorCatalog,
       );
     }
-
-    let appointment = await this._appointmentRepo.find({
-      where: { UserId: user.id },
-    }); // this is urgent
-    let favoriteDoctor = await this._favoriteDoctorRepo.find({
-      where: { userId: user.id },
-    }); // this is urgent
     let articles: any = await this._redisService.getSet({
       filter: cacheEnum.articles,
       subject: '',
     });
-    if (!articles) {
+    if (!articles || !articles.length) {
       articles = await this._articlesRepo.find({
         take: 3,
         where: {
@@ -75,33 +77,31 @@ export class CatalogueService {
       this.notificationClient.emit(notificationEnum.articles, articles);
     }
 
-    if (user.role == userRole.guest) {
-      return {
-        user,
-        doctorCatalog,
-      };
-    } else {
-      let response;
-      if (appointment)
-        response = {
-          user,
-          doctorCatalog,
-          upComingAppointment: appointment,
-          articles,
-        };
-      else if (favoriteDoctor)
-        response = {
-          user,
-          doctorCatalog,
-          upComingAppointment: appointment,
-          articles,
-        };
-
-      return response;
-    }
+    return {
+      userName:
+        user.role == userRole.user
+          ? `${user.firstName} ${user.lastName}`
+          : `guest`,
+      specialties,
+      doctorCatalog,
+      articles,
+    };
   }
 
-  async reviewDoctor() {}
+  async reviewDoctor(dto: ratingDTO, user: IUser, doctorId: string) {
+    const { rate, review } = dto;
+    await this._ratingRepo.save({
+      doctorId,
+      rating: rate,
+      review,
+      userId: user.id,
+    });
+
+    this.notificationClient.emit(notificationEnum.rating, doctorId);
+    return {
+      message: 'review submitted',
+    };
+  }
 
   async getArticles() {
     return await this._articlesRepo.find({
@@ -123,16 +123,16 @@ export class CatalogueService {
       userId: user.id,
       doctorId,
     });
-    if (!checkDoctor && flag == 'like')
+    if (!checkDoctor && flag == 'like') {
       await this._favoriteDoctorRepo.save({ doctorId, userId: user.id });
-    else if (flag == 'dislike') {
+      return { message: 'doctor added to favorites' };
+    } else if (flag == 'dislike') {
       await this._favoriteDoctorRepo.update(
         { doctorId, userId: user.id },
         { deletedAt: new Date() },
       );
+      return { message: 'doctor removed from favorites' };
     }
-
-    return { message: 'doctor added' };
   }
 
   async search(
@@ -141,88 +141,79 @@ export class CatalogueService {
     searchFilter: searchFilterDTO,
     sortFilter: {},
   ) {
+    const normalizedSearchTerm = (searchTerm ?? '').trim();
+
+    if (!normalizedSearchTerm) {
+      return { doctors: [], specialties: [], suggestions: [] };
+    }
+
     const {
-      city,
       gender,
+      title,
+      city,
       government,
       place,
       Max_price_range,
       Min_price_range,
       rating,
       specialty,
-      title,
       availability,
     } = searchFilter;
-    // CREATE EXTENSION IF NOT EXISTS pg_trgm;
-    // CREATE INDEX doctor_name_trgm_idx ON doctor USING GIN (name gin_trgm_ops);
-    let [doctors, specialties, suggestions] = await Promise.all([
-      this._doctorRepo.searchTerms(searchTerm),
-      this._specialtyRepo.searchTerms(searchTerm),
-      this._searchRepo.find({ where: { userId: user.id } }),
-      this._searchRepo.save({
-        query: searchTerm,
-        timestamp: Date.now(),
-      }),
-    ]);
 
-    if (searchFilter) {
-      if (doctors.entities.length === 0) return [];
-      const doctorIds = doctors.entities.map((d) => d.id);
+    const specialtiesAndDoctors = await this._specialtyRepo.find({
+      where: {
+        specialty_name: Like(`%${normalizedSearchTerm}%`),
+      },
+      relations: {
+        doctors: true,
+      },
+    });
 
-      const clinics = await this._clinicRepo.find({
-        where: { active: true, city, government, clinicType: place },
-      });
+    const doctors = await this._doctorRepo.find({
+      where: {
+        name: Like(`%${normalizedSearchTerm}%`),
+        gender,
+        title,
+        avg_rating: MoreThanOrEqual(Number(rating) || 0),
+      },
+    });
 
-      if (clinics.length === 0) return [];
-
-      const clinicsIds = clinics.map((c) => c.id);
-
-      doctors.raw = await this._consultantRepo.GetRepo.find({
-        where: { doctorId: In(doctorIds), clinicId: In(clinicsIds) },
-      });
-    }
-    return { doctors: doctors.raw, specialties, suggestions };
+    return { specialtiesAndDoctors, doctors };
   }
 
-  // async searchFilter(query: searchFilterDTO) {
-  //   const {
-  //     city,
-  //     gender,
-  //     government,
-  //     place,
-  //     Max_price_range,
-  //     Min_price_range,
-  //     rating,
-  //     specialty,
-  //     title,
-  //     availability,
-  //   } = query;
+  async getUserNotification(userId: string) {
+    return await this._notificationRepo.find({
+      where: {
+        userId,
+      },
+      order: {
+        timestamp: 'DESC',
+      },
+    });
+  }
 
-  //   const doctors = await this._doctorRepo.find({
-  //     where: {
-  //       verified: true,
-  //       gender,
-  //       avg_rating: MoreThanOrEqual(rating),
-  //       specialty,
-  //       title,
-  //     },
-  //   } as any);
+  async sendAquestion(dto: sendAquestionDTO) {
+    const { age, concern, gender, medical_symptons, specialityId, userId } =
+      dto;
 
-  //   if (doctors.length === 0) return [];
-  //   const doctorIds = doctors.map((d) => d.id);
+    await this._questionRepo.save({
+      age,
+      concern,
+      gender,
+      medical_symptons,
+      specialityId,
+      userId,
+    });
 
-  //   const clinics = await this._clinicRepo.find({
-  //     where: { active: true, city, government, clinicType: place },
-  //   });
+    return { message: 'question send successfully' };
+  }
 
-  //   if (clinics.length === 0) return [];
-
-  //   const clinicsIds = clinics.map((c) => c.id);
-
-  //   const consultants = await this._consultantRepo.GetRepo.find({
-  //     where: { doctorId: In(doctorIds), clinicId: In(clinicsIds) },
-  //   });
-
-  //   return { consultants };
-  // }
+  async getClinicLocation(id: string) {
+    return await this._clinicRepo.findOne(
+      {
+        id,
+      },
+      { location: true },
+    );
+  }
 }

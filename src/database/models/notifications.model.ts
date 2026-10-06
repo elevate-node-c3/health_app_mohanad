@@ -25,4 +25,6 @@ export class Notifications implements notifications {
   @ManyToOne('Users', (user: Users) => user.notifications)
   @JoinColumn({ name: 'userId' })
   user: Users;
+  @Column({ type: 'date' })
+  timestamp : Date
 }

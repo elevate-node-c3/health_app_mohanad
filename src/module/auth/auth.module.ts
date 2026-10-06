@@ -11,45 +11,30 @@ import { AuthServices } from './auth.service.js';
 import { UsersRepo } from '../../common/repository/user.repo.js';
 import securityModule from '../../common/services/security/security.module.js';
 import redisService from '../../common/services/redis/redis.service.js';
-import { ClientsModule, Transport } from '@nestjs/microservices';
 import { RevokeTokenRepo } from '../../common/repository/revokeToken.repo.js';
 import { tokenService } from '../../common/services/token/tokenService.js';
 import { ConfigService } from '@nestjs/config';
 import { Users } from '../../database/models/users.model.js';
 import { revokeToken } from '../../database/models/revokeToken.model.js';
-import { redisFactory } from '../../common/factories/redis.factory.js';
 import { JwtService } from '@nestjs/jwt';
-import { NotificationModule } from '../../common/modules/notification.module.js';
+import { notificationFactory } from '../../common/factories/notification.factory.js';
+import { RedisModule } from '../../common/services/redis/redis.module.js';
 
 @Module({
   providers: [
     AuthServices,
     UsersRepo,
-    redisService,
     tokenService,
     ConfigService,
     RevokeTokenRepo,
     JwtService,
-    redisFactory(),
   ],
   controllers: [authController],
   imports: [
     TypeOrmModule.forFeature([Users, revokeToken]),
     securityModule,
-    NotificationModule,
-    ClientsModule.register([
-      {
-        name: 'NOTIFICATION_MODULE',
-        transport: Transport.RMQ,
-        options: {
-          urls: ['amqp://guest:guest@localhost:5672'],
-          queue: "notification",
-          queueOptions: {
-            durable: true,
-          },
-        },
-      },
-    ]),
+    notificationFactory(),
+    RedisModule,
   ],
   exports: [],
 })

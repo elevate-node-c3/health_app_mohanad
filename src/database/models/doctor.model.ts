@@ -16,6 +16,8 @@ import type { IFavorites } from '../../common/interfaces/favorite.interface.js';
 import type { Favorites } from './favorites.model.js';
 import { doctorSpecialty } from '../../common/enum/doctor.enum.js';
 import type { doctorSpecialtyType } from '../../common/types/doctor.type.js';
+import type { ISpecialties } from '../../common/interfaces/specialties.interface.js';
+import { Specialty } from './specialty.model.js';
 
 @Entity()
 export class Doctor implements IDoctor {
@@ -37,12 +39,11 @@ export class Doctor implements IDoctor {
   @OneToMany('Favorites', (favorite: Favorites) => favorite.doctor)
   favorites: IFavorites[];
 
-  @Column({
-    type: 'enum',
-    enum: doctorSpecialty,
-    nullable: true,
-  })
-  specialty: doctorSpecialtyType;
+  @ManyToOne('Specialty', () => Specialty)
+  @JoinColumn({ name: 'specialtyId' })
+  specialty: ISpecialties;
+
+  specialtyId: string;
 
   @Column({ type: 'boolean', default: false })
   verified: boolean;

@@ -14,7 +14,7 @@ export class resetPasswordDTO {
   @Length(5, 5)
   @IsNotEmpty()
   otp!: string;
-  @Matches('^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$')
+  // @Matches('^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$')
   newPassword!: string;
   @Validate(MatchPassword)
   confirmNewPassword!: string;

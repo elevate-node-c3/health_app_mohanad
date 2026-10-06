@@ -12,6 +12,7 @@ import { userRole } from '../enum/user.Role.enum.js';
 import { ConfigService } from '@nestjs/config';
 import { UsersRepo } from '../repository/user.repo.js';
 import { RevokeTokenRepo } from '../repository/revokeToken.repo.js';
+import { cacheEnum } from '../enum/cache.enum.js';
 
 @Injectable()
 export class authenticationGuard implements CanActivate {
@@ -24,11 +25,17 @@ export class authenticationGuard implements CanActivate {
   ) {}
   async canActivate(context: ExecutionContext): Promise<any> {
     const req: Request = context.switchToHttp().getRequest();
-    const [bearer, token] = req.headers['authorization']?.split(' ')!;
+    const authorization = req.headers.authorization;
+    if (!authorization) throw new UnauthorizedException('missing token');
+
+    const [bearer, token] = authorization.split(' ');
+    if (!token) throw new UnauthorizedException('invalid token');
+
     let secret;
     switch (bearer) {
       case this._configService.get<string>('BERAR_USER_REFRESH_TOKEN'):
         secret = this._configService.get<string>('SECRET_USER_ACCESS_TOKEN');
+        break;
 
       default:
         secret = this._configService.get<string>('SECRET_GUEST_ACCESS_TOKEN');
@@ -41,18 +48,27 @@ export class authenticationGuard implements CanActivate {
 
     const decoded = this._tokenService.verifyToken(token, secret!);
 
-    try {
-      const user = await this._userRepo.findOne({ id: decoded?.userId });
+    const cachedRevocation = await this._redisService.getKey({
+      key: this._redisService.cacheKey({
+        filter: token,
+        subject: cacheEnum.logout,
+      }),
+    });
+    if (cachedRevocation) throw new UnauthorizedException('invalid token');
 
-      if (user?.credentials && new Date(decoded.iat) < user?.credentials)
-        throw new UnauthorizedException('invalid token');
+    const user = await this._userRepo.findOne({ id: decoded?.userId });
+    if (!user) throw new UnauthorizedException('invalid user');
 
-      req.user = user!;
-      req.decoded = decoded;
+    if (
+      user.credentials &&
+      decoded.iat * 1000 <= user.credentials.getTime()
+    ) {
+      throw new UnauthorizedException('invalid token');
+    }
 
-      return true;
-    } catch (error) {}
+    req.user = user;
+    req.decoded = decoded;
 
-    // check user credentials
+    return true;
   }
 }

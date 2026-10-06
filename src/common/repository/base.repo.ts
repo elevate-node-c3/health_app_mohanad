@@ -5,6 +5,7 @@ import {
   FindOptionsWhere,
   DeepPartial,
   FindManyOptions,
+  FindOneOptions,
   FindOptionsSelect,
 } from 'typeorm';
 
@@ -14,8 +15,10 @@ export abstract class baseRepo<T extends ObjectLiteral> {
   async findOne(
     where: FindOptionsWhere<T> | FindOptionsWhere<T>[],
     select?: FindOptionsSelect<T>,
+    options?: FindOneOptions<T>,
   ) {
     return await this.repository.findOne({
+      ...options,
       where,
       ...(select ? { select } : {}),
     });

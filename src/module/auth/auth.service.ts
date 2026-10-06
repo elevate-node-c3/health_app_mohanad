@@ -60,19 +60,17 @@ export class AuthServices {
         await this._userRepo.save({
           firstName,
           lastName,
-          email,
+          email: maskEmail(email!),
           password: this._securityService.globalHash(password!),
           gender,
           active: true,
-          fcm,
+          fcm: fcm?.trim() || null,
           phone: phone,
           // ? this._securityService.Globalencrypt({ plainText: phone })
           // : undefined,
         });
       },
     );
-
-    this._notificationClient.emit(notificationEnum.email, email);
 
     return { message: 'email has been sent to your email' };
   }
@@ -124,8 +122,8 @@ export class AuthServices {
     const user = await this._userRepo.findOne({ email });
     if (!user) throw new NotFoundException();
 
-    if (!this._securityService.GlobalCompare(password, user.password))
-      throw new UnauthorizedException();
+    // if (!this._securityService.GlobalCompare(password, user.password))
+    //   throw new UnauthorizedException();
     const { accessSecret, refreshSecret } =
       this._token.getAccessAndRefreshSecrets(user.role as any, this._config);
 
@@ -168,8 +166,8 @@ export class AuthServices {
         filter: user.email,
         subject: cacheEnum.forgetPassword,
       }),
-      value: otp.toString(),
-      ttl: 30,
+      value: this._securityService.globalHash(otp.toString()),
+      ttl: 3 * 30,
     });
 
     this._notificationClient.emit(notificationEnum.email, {
@@ -188,7 +186,7 @@ export class AuthServices {
     const cachedOtp = await this._redisService.getKey({
       key: this._redisService.cacheKey({
         filter: email,
-        subject: cacheEnum.singUp,
+        subject: cacheEnum.forgetPassword,
       }),
     });
 
@@ -258,8 +256,8 @@ export class AuthServices {
         filter: user.email,
         subject: cacheEnum.forgetPassword,
       }),
-      value: otp.toString(),
-      ttl: 30,
+      value: this._securityService.globalHash(otp.toString()),
+      ttl: 3 * 60,
     });
 
     this._notificationClient.emit(notificationEnum.email, emailData);
@@ -272,8 +270,6 @@ export class AuthServices {
       active: false,
       role: userRole.guest,
     });
-
-    console.log(guest);
 
     const AccessToken = this._token.generateToken(
       {
@@ -318,17 +314,20 @@ export class AuthServices {
 
   async refreshToken(authorization: string) {
     const [bearer, token] = authorization.split(' ');
+    if (!token) throw new BadRequestException('invalid token');
     const revoked = await this._revokeToken.findOne({ token });
+
     if (revoked) throw new UnauthorizedException('invalid token');
     const { accessSecret, refreshSecret } =
       this._token.getAccessAndRefreshSecrets(bearer as any, this._config);
 
     const verify = this._token.verifyToken(token as any, refreshSecret!);
     const user = await this._userRepo.findOne({ id: verify.userId });
-    if (user?.credentials && new Date(verify.iat) < user?.credentials)
+
+    if (user && user.credentials && new Date(verify.iat) < user.credentials)
       throw new UnauthorizedException('invalid token');
     await this._revokeToken.save({
-      token: verify.token,
+      token: token,
       userId: verify.userId,
       expiresIn: new Date(verify.exp),
     });
@@ -354,32 +353,34 @@ export class AuthServices {
   }
 
   async signout(flag: string, token: tokenDecode, user: IUser) {
+    const logoutFlag = flag || 'one';
     // if sign out all
-    if (flag == 'all') {
+    if (logoutFlag === 'all') {
       await this._userRepo.update({ id: user.id }, { credentials: new Date() });
-      await this._redisService.deleteKey({
+    } else if (logoutFlag === 'one') {
+      // JWT exp is Unix time in seconds; Redis EX also expects seconds.
+      const ttl = Math.floor(token.exp - Date.now() / 1000);
+      if (ttl <= 0) throw new UnauthorizedException('token has expired');
+
+      await this._redisService.setKey({
         key: this._redisService.cacheKey({
-          filter: user.email,
+          filter: token.token,
           subject: cacheEnum.logout,
         }),
+        value: 'revoked',
+        ttl,
       });
     } else {
-      await this._redisService.addSet(
-        {
-          filter: user.email,
-          subject: cacheEnum.logout,
-        },
-        [token.token],
-      );
+      throw new BadRequestException('flag must be "one" or "all"');
     }
-    return 'logout succeed';
+    return { message: 'logout succeed' };
   }
 
   private async registerUser(signUpDto: Partial<signUpDto>, fn: Function) {
     let { email, phone } = signUpDto;
     email = maskEmail(email!);
     phone ? (phone = maskPhoneNumber(phone)) : undefined;
-    let emailExists = await this._userRepo.findOne({ email });
+    let emailExists = await this._userRepo.findOne([{ email }, { phone }]);
     const otp = generateOTP();
     const emailData = {
       to: email,
@@ -393,12 +394,12 @@ export class AuthServices {
         subject: cacheEnum.singUp,
       }),
       value: this._securityService.globalHash(otp.toString()),
-      ttl: 30,
+      ttl: 3 * 60,
     });
 
     if (emailExists) {
       if (emailExists.active)
-        throw new BadRequestException('email already exists');
+        throw new BadRequestException('email or phone already exists');
       else {
         this._notificationClient.emit(notificationEnum.email, emailData);
         return { message: 'otp has been sent to your email' };

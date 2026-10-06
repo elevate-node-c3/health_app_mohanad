@@ -12,6 +12,7 @@ export class PushController {
     usersFCMs: {
       appointmentId: string;
       userFCM: string;
+      userId: string;
     }[],
   ) {
     return await this.pushService.IncomingAppointment(usersFCMs);

@@ -21,4 +21,9 @@ export class CacheConsumer {
   async appointments(dto: appointmentsDTO) {
     return await this.cacheService.appointments(dto);
   }
+
+  @EventPattern(notificationEnum.rating)
+  async updateRating(dto: appointmentsDTO) {
+    return await this.cacheService.updateDoctorRating(dto.DoctorId);
+  }
 }
