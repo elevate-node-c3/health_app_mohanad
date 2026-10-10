@@ -14,20 +14,33 @@ import { Prescribtion } from '../../database/models/prescribtion.model.js';
 import { PrescribtionRepo } from '../../common/repository/prescribtion.repo.js';
 import { PendingTransaction } from '../../database/models/pendingTransactions.model.js';
 import { PendingTransactionRepo } from '../../common/repository/pendingTransaction.repo.js';
+import { notificationFactory } from '../../common/factories/notification.factory.js';
+import { Appointment } from '../../database/models/appointments.model.js';
+import redisService from '../../common/services/redis/redis.service.js';
+import { PaymentCard } from '../../database/models/paymentCard.model.js';
+import { PaymentService } from '../payment/payment.service.js';
+import { PaymentProvider } from '../../common/services/payment/payment.provider.js';
+import { ConfigService } from '@nestjs/config';
+import { Transactions } from '../../database/models/transactions.model.js';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       Doctor,
       consultants,
-      Clinic,
+      Appointment,
       Schedule,
+      PaymentCard,
       Prescribtion,
       PendingTransaction,
+      Transactions,
+      PendingTransaction,
     ]),
+    notificationFactory(),
   ],
   controllers: [BookingController],
   providers: [
+    redisService,
     BookingService,
     consultantsRepo,
     DoctorRepo,
@@ -35,6 +48,9 @@ import { PendingTransactionRepo } from '../../common/repository/pendingTransacti
     ScheduleRepo,
     PrescribtionRepo,
     PendingTransactionRepo,
+    PaymentService,
+    PaymentProvider,
+    ConfigService
   ],
 })
 export class BookingModule {}

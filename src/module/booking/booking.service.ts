@@ -26,7 +26,6 @@ import { PaymentService as payment } from '../../common/services/payment/payment
 import { getUserBookingFilterDTO } from './dto/getUserBookingFilter.dto.js';
 import { TransactionRepo } from '../../common/repository/transaction.repo.js';
 import { rescheduleAppointmentDTO } from './utils/rescheduleAppointment.dto.js';
-import { PrescribtionRepo } from '../../common/repository/prescribtion.repo.js';
 import { PendingTransactionRepo } from '../../common/repository/pendingTransaction.repo.js';
 import { ISchedule } from '../../common/interfaces/schedule.interface.js';
 
@@ -35,7 +34,6 @@ export class BookingService {
   constructor(
     private readonly _doctorRepo: DoctorRepo,
     private readonly _consultantRepo: consultantsRepo,
-    private readonly _clinicRepo: ClinicRepo,
     private readonly _scheduleRepo: ScheduleRepo,
     private readonly _appointmentRepo: AppointmentRepo,
     private readonly _cacheServices: redisService,
@@ -43,9 +41,6 @@ export class BookingService {
     private readonly _paymentService: payment,
     private readonly _transactionRepo: TransactionRepo,
     private readonly _pendingTransactionRepo: PendingTransactionRepo,
-    private readonly _prescriptionRepo: PrescribtionRepo,
-    private readonly _: PaymentCardRepo,
-
     @Inject('NOTIFICATION_SERVICE') private readonly _notification: ClientProxy,
   ) {}
 

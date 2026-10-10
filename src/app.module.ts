@@ -10,6 +10,7 @@ import { CatalogueModule } from './module/catalogue/catalogue.module.js';
 import { CacheModule } from './module/notification/cache/cache.module.js';
 import { RedisModule } from './common/services/redis/redis.module.js';
 import { AssistantModule } from './module/assistant/assistant.module.js';
+import { BookingModule } from './module/booking/booking.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -26,6 +27,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     CatalogueModule,
     CacheModule,
     RedisModule,
+    BookingModule
   ],
   controllers: [AppController],
   providers: [AppService],
