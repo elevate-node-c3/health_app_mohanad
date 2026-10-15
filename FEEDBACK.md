@@ -2,8 +2,9 @@
 
 **Evaluated Entity:** Team Mohanad (`health_app_mohanad`)  
 **Evaluator:** Principal Software Architect & Lead Backend Mentor  
-**Date:** October 10, 2026  
-**Status:** **REVISION REQUIRED** (Critical Architectural & Functional Gaps)
+**Date:** October 15, 2026  
+**Status:** **REVISION REQUIRED** (Critical Architectural & Functional Gaps)  
+**Standards Applied:** [`clean-code.md`](../../docs/standards/clean-code.md) · [`typescript.md`](../../docs/standards/typescript.md) · [`testing-jest.md`](../../docs/standards/testing-jest.md) · [`restful-api.md`](../../docs/standards/restful-api.md) · [DOCURA Requirements](../../docs/project-2-docura/requirements.md) · [Bootcamp Evaluation Rubric](https://developing-rumba-be2.notion.site/Elevate-Nodejs-Bootcamp-321a865666e2806f934cc3123376296c)
 
 ---
 
@@ -17,6 +18,7 @@ Team Mohanad has laid out several building blocks for the DOCURA platform, inclu
 4. **Hardcoded Credentials & Broker URL (`CC-702`):** `src/main.ts:13` hardcodes RabbitMQ credentials (`amqp://guest:guest@localhost:5672`) in source code.
 5. **Absence of Concurrency Guards & Transactions:** Booking and payment confirmation do not execute within database transactions, lack pessimistic or optimistic locking, and do not track 10-minute slot holds.
 6. **Superficial Test Suite (`JT-701`):** Only 8 test files exist, consisting almost entirely of NestJS CLI boilerplate (`expect(controller).toBeDefined()`). Zero business rules or domain invariants are tested.
+7. **Missing Engineering Deliverables:** No `.env.example`, no Dockerfile/Docker Compose, no ESLint or Husky git hooks.
 
 | Evaluation Dimension | Weight | Score | Verdict |
 | :--- | :--- | :--- | :--- |
@@ -25,7 +27,7 @@ Team Mohanad has laid out several building blocks for the DOCURA platform, inclu
 | **Relational Concurrency & Money** | 20% | 35% | **Critical Gaps** (No DB transactions on payments, no slot holds, no concurrency locks) |
 | **API Standards, Security & Validation** | 15% | 40% | **Critical Gaps** (No `ValidationPipe`, hardcoded broker URL, no global prefix) |
 | **Testing & Quality Assurance** | 15% | 25% | **Deficient** (Only boilerplate `toBeDefined` tests, no business coverage) |
-| **Total Weighted Grade** | 100% | **42.2%** | **GRADE: D (Action Plan Required)** |
+| **Total Deliverables Score** | 100% | **42.2%** | **15 / 35 (GRADE: D - Action Plan Required)** |
 
 ---
 
@@ -226,6 +228,11 @@ Team Mohanad has laid out several building blocks for the DOCURA platform, inclu
   private readonly _: PaymentCardRepo,
   ```
 - **Defect:** `PaymentCardRepo` is injected twice, with the second instance assigned to the identifier `_`.
+
+#### MAJ-04 — Whole Repository — Deliverables Checklist Deficit:
+- Missing `.env.example` in repo root.
+- Missing Dockerfile and `docker-compose.yml`.
+- Missing ESLint and Husky pre-commit hooks.
 
 ---
 
